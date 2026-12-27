@@ -3,6 +3,8 @@
 ![License](https://img.shields.io/github/license/pravets/zmk-predict-1c)
 [![Telegram](https://telegram-badge.vercel.app/api/telegram-badge?channelId=@pravets_IT)](https://t.me/+GKGRmAwghxllYzIy)
 
+**Язык:** Русский | [English](README.en.md)
+
 Подключаемый модуль ZMK с предиктивным дополнением слов для **1С:Предприятие (BSL)**
 прямо на клавиатуре: компактная нейросеть (MKS1, 37 428 байт) + сжатый словарь
 платформенных и проектных имён, без софта на хосте.

@@ -1,12 +1,14 @@
-# Third-party notices
+# Сторонние материалы
 
-Repository sources are distributed under the MIT License (see [`LICENSE`](LICENSE)).
-No separate third-party source files are bundled.
+**Язык:** Русский | [English](THIRD_PARTY.en.md)
 
-## 1C materials and trained data
+Исходники репозитория распространяются по лицензии MIT (см. [`LICENSE`](LICENSE)).
+Отдельные сторонние исходные файлы не поставляются.
 
-No 1C `.hbk` files, configuration dumps, dictionaries or trained weights are
-included in this repository. Scripts in `training/` and `firmware/` only process
-data supplied by the user. Users are responsible for ensuring they have the
-right to use their 1C documentation, configurations, БСП or other corpora for
-training and for keeping resulting artifacts private where required.
+## Материалы 1С и обученные данные
+
+В репозитории нет файлов `.hbk` 1С, выгрузок конфигураций, словарей или обученных весов.
+Скрипты в `training/` и `firmware/` только обрабатывают данные, предоставленные
+пользователем. Пользователь отвечает за наличие права использовать свою документацию 1С,
+конфигурации, БСП и другие корпуса для обучения, а также за сохранение полученных
+артефактов приватными, где это требуется.
