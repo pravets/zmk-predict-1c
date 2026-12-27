@@ -20,5 +20,6 @@ if(CONFIG_ZMK_PREDICT_1C)
     src/accept.c
     src/behavior_predict_accept.c
     src/behavior_predict_reset.c
+    src/led.c
   )
 endif()

@@ -93,7 +93,22 @@ unsigned rp_take_offer(struct rp_session *s, uint8_t *out, uint32_t *out_upper, 
                        uint32_t now);
 
 /* Adapter and HID injection (adapter.c / accept.c). */
-unsigned rp_accept(uint8_t *out, uint32_t *out_upper, uint8_t *out_os);
+typedef enum {
+    RP_RESULT_OK = 0,
+    RP_RESULT_NO_WORD,
+    RP_RESULT_AMBIGUOUS,
+} rp_result_t;
+
+typedef enum {
+    RP_LED_SUCCESS = 0,
+    RP_LED_NO_WORD,
+    RP_LED_AMBIGUOUS,
+    RP_LED_RESET,
+} rp_led_event_t;
+
+rp_result_t rp_last_result(void);
+void rp_led_signal(rp_led_event_t event);
+unsigned rp_accept(uint8_t *out, uint32_t *out_upper, uint8_t *out_os, rp_result_t *out_status);
 void rp_injected(const uint8_t *symbols, uint32_t upper, uint8_t n);
 bool rp_failed(void);
 bool rp1c_accept_and_inject(void);

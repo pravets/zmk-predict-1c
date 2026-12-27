@@ -39,8 +39,16 @@ static struct {
     bool stop;
     bool any_exact;
     bool after_dot;
+    bool exact_word;
+    bool too_many;
     option_t options[RP_MAX_OPTIONS];
 } g;
+
+static rp_result_t g_result = RP_RESULT_NO_WORD;
+
+rp_result_t rp_last_result(void) {
+    return g_result;
+}
 
 static bool is_letter(uint8_t symbol) {
     return symbol >= 3 && symbol <= 61;
@@ -119,6 +127,7 @@ static bool collect_option(const uint8_t *word, uint8_t length, uint8_t tier, ui
     }
     if (length == g.prefix_len) {
         g.stop = true; /* already a complete dictionary word */
+        g.exact_word = true;
         return true;
     }
     const unsigned tail_len = (unsigned)length - g.prefix_len;
@@ -132,6 +141,7 @@ static bool collect_option(const uint8_t *word, uint8_t length, uint8_t tier, ui
     }
     if (g.count == RP_MAX_OPTIONS) {
         g.stop = true; /* too many alternatives */
+        g.too_many = true;
         return true;
     }
 
@@ -179,10 +189,22 @@ unsigned rp_complete(const uint8_t *prefix, uint32_t prefix_upper, uint8_t lengt
     g.stop = false;
     g.any_exact = false;
     g.after_dot = after_dot;
+    g.exact_word = false;
+    g.too_many = false;
+    g_result = RP_RESULT_NO_WORD;
     rp_dict_lookup(prefix, length, collect_option, cancelled);
+    if (g.exact_word) {
+        g_result = RP_RESULT_OK;
+        return 0;
+    }
+    if (g.too_many) {
+        g_result = RP_RESULT_AMBIGUOUS;
+        return 0;
+    }
     if (g.stop || g.count == 0) {
         return 0;
     }
+    g_result = RP_RESULT_AMBIGUOUS;
 
     /* Restrict to case-compatible candidates if at least one matched exactly. */
     uint64_t alive = 0;
@@ -197,9 +219,12 @@ unsigned rp_complete(const uint8_t *prefix, uint32_t prefix_upper, uint8_t lengt
     float next_scores[RP_SYMBOL_COUNT];
     float confidence = 1.0f;
     unsigned result = 0;
+    bool partial = false;
+    bool was_cancelled = false;
 
     for (unsigned step = 0; step <= RP_SUFFIX_MAX; ++step) {
         if (cancelled && cancelled()) {
+            was_cancelled = true;
             break;
         }
         uint8_t vote[RP_SYMBOL_COUNT] = {0};
@@ -273,6 +298,7 @@ unsigned rp_complete(const uint8_t *prefix, uint32_t prefix_upper, uint8_t lengt
             for (unsigned i = 0; i < g.count; ++i) {
                 if (alive & (1ull << i)) {
                     emit_option(&g.options[i], step, true, out_syms, out_upper, &result);
+                    partial = true;
                     break;
                 }
             }
@@ -317,5 +343,13 @@ unsigned rp_complete(const uint8_t *prefix, uint32_t prefix_upper, uint8_t lengt
     }
 
     ms_truncate(saved_length);
+    if (was_cancelled) {
+        return 0;
+    }
+    if (result != 0) {
+        g_result = partial ? RP_RESULT_AMBIGUOUS : RP_RESULT_OK;
+    } else {
+        g_result = RP_RESULT_AMBIGUOUS;
+    }
     return result;
 }

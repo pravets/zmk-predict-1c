@@ -52,12 +52,15 @@ bool rp1c_accept_and_inject(void) {
     if (!host_ready()) {
         return false;
     }
-    const unsigned count = rp_accept(symbols, &upper_bits, &layout);
+    rp_result_t status = RP_RESULT_NO_WORD;
+    const unsigned count = rp_accept(symbols, &upper_bits, &layout, &status);
     if (count == 0 || count > RP_SUFFIX_MAX || layout > 1) {
+        rp_led_signal(status == RP_RESULT_AMBIGUOUS ? RP_LED_AMBIGUOUS : RP_LED_NO_WORD);
         return false;
     }
     for (unsigned i = 0; i < count; ++i) {
         if (rp_out_map[layout][symbols[i]] == 0) {
+            rp_led_signal(status == RP_RESULT_AMBIGUOUS ? RP_LED_AMBIGUOUS : RP_LED_NO_WORD);
             return false;
         }
     }
@@ -89,5 +92,10 @@ bool rp1c_accept_and_inject(void) {
     const uint32_t applied_upper =
         typed != 0 ? upper_bits & ((1u << typed) - 1u) : 0u;
     rp_injected(symbols, applied_upper, (uint8_t)typed);
-    return typed > 0;
+    if (typed == 0) {
+        rp_led_signal(status == RP_RESULT_AMBIGUOUS ? RP_LED_AMBIGUOUS : RP_LED_NO_WORD);
+        return false;
+    }
+    rp_led_signal(status == RP_RESULT_AMBIGUOUS ? RP_LED_AMBIGUOUS : RP_LED_SUCCESS);
+    return true;
 }

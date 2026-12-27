@@ -20,6 +20,9 @@ static struct k_spinlock g_lock;
 static K_SEM_DEFINE(g_wake, 0, 1);
 static atomic_t g_failed;
 static uint8_t g_layout; /* 0 = EN base layer, 1 = RU base layer */
+static rp_result_t g_status;
+static uint32_t g_status_ticket;
+static bool g_status_valid;
 
 bool rp_failed(void) {
     return atomic_get(&g_failed) != 0;
@@ -34,6 +37,7 @@ static void abort_session(void) {
 
 void rp1c_reset_cache(void) {
     abort_session();
+    rp_led_signal(RP_LED_RESET);
 }
 
 static bool is_layout_macro(uint32_t keycode, uint8_t mods) {
@@ -112,11 +116,19 @@ ZMK_LISTENER(rp1c_events, rp_event_handler);
 ZMK_SUBSCRIPTION(rp1c_events, zmk_keycode_state_changed);
 ZMK_SUBSCRIPTION(rp1c_events, zmk_layer_state_changed);
 
-unsigned rp_accept(uint8_t *out, uint32_t *out_upper, uint8_t *out_os) {
+unsigned rp_accept(uint8_t *out, uint32_t *out_upper, uint8_t *out_os, rp_result_t *out_status) {
     if (rp_failed()) {
+        if (out_status) {
+            *out_status = RP_RESULT_NO_WORD;
+        }
         return 0;
     }
     const k_spinlock_key_t key = k_spin_lock(&g_lock);
+    if (out_status) {
+        *out_status = (g_status_valid && g_status_ticket == g_session.ticket)
+                          ? g_status
+                          : RP_RESULT_NO_WORD;
+    }
     const unsigned count =
         rp_take_offer(&g_session, out, out_upper, out_os, k_uptime_get_32());
     k_spin_unlock(&g_lock, key);
@@ -193,10 +205,16 @@ static void schedule_offer(struct rp_job job) {
     const unsigned count = rp_complete(
         prefix, prefix_upper, length, layout, after_dot, rp_scores(), suffix,
         &suffix_upper, worker_cancelled);
-    if (count != 0 && !worker_cancelled()) {
+    if (!worker_cancelled()) {
+        const rp_result_t status = rp_last_result();
         const k_spinlock_key_t key = k_spin_lock(&g_lock);
-        rp_offer(&g_session, job, suffix, suffix_upper, (uint8_t)count, layout,
-                 k_uptime_get_32());
+        if (count != 0) {
+            rp_offer(&g_session, job, suffix, suffix_upper, (uint8_t)count, layout,
+                     k_uptime_get_32());
+        }
+        g_status = status;
+        g_status_ticket = job.ticket;
+        g_status_valid = true;
         k_spin_unlock(&g_lock, key);
     }
 }
