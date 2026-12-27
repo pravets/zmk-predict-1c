@@ -97,3 +97,4 @@ unsigned rp_accept(uint8_t *out, uint32_t *out_upper, uint8_t *out_os);
 void rp_injected(const uint8_t *symbols, uint32_t upper, uint8_t n);
 bool rp_failed(void);
 bool rp1c_accept_and_inject(void);
+void rp1c_reset_cache(void);

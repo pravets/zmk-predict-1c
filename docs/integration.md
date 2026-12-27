@@ -56,6 +56,12 @@ DT-узла с `compatible = "zmk,behavior-predict-accept"`. Kconfig по умо
             #binding-cells = <0>;
             display-name = "Predict Accept";
         };
+
+        rp_reset: predict_reset {
+            compatible = "zmk,behavior-predict-reset";
+            #binding-cells = <0>;
+            display-name = "Predict Reset";
+        };
     };
 
     combos {
@@ -64,6 +70,14 @@ DT-узла с `compatible = "zmk,behavior-predict-accept"`. Kconfig по умо
             bindings = <&rp_accept>;
             key-positions = <25 26>;   /* позиции в вашем matrix transform */
             layers = <0 1>;            /* базовые EN и RU слои */
+            timeout-ms = <60>;
+            require-prior-idle-ms = <200>;
+        };
+
+        cmbReset {
+            bindings = <&rp_reset>;
+            key-positions = <15 16>;
+            layers = <0 1>;
             timeout-ms = <60>;
             require-prior-idle-ms = <200>;
         };

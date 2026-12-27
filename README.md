@@ -24,6 +24,7 @@
 - развилка: при нескольких кандидатах подставляет только общий префикс, а модель выбирает
   букву только при уверенности ≥ 0.95; иначе предложения нет;
 - Backspace откатывает последний символ в модели и заново считает подсказку, не стирая контекст;
+- биндинг `&predict_reset` (обычно на отдельное комбо) сбрасывает состояние модели и текущее слово — если в контексте накопился мусор;
 - принятое дополнение остаётся частью слова (можно продолжать длинный идентификатор);
 - контекст модели непрерывный, включая Enter/табуляцию (как пробел), скользящее окно 64 символа.
 
@@ -86,6 +87,12 @@ docs/build.md              локальная сборка прошивки: Doc
                #binding-cells = <0>;
                display-name = "Predict Accept";
            };
+
+           rp_reset: predict_reset {
+               compatible = "zmk,behavior-predict-reset";
+               #binding-cells = <0>;
+               display-name = "Predict Reset";
+           };
        };
 
        combos {
@@ -93,6 +100,14 @@ docs/build.md              локальная сборка прошивки: Doc
            cmbAccept {
                bindings = <&rp_accept>;
                key-positions = <25 26>;       /* ваши позиции в transform */
+               layers = <0 1>;
+               timeout-ms = <60>;
+               require-prior-idle-ms = <200>;
+           };
+
+           cmbReset {
+               bindings = <&rp_reset>;
+               key-positions = <15 16>;       /* хоткей сброса кэша модели */
                layers = <0 1>;
                timeout-ms = <60>;
                require-prior-idle-ms = <200>;

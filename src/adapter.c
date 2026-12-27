@@ -32,6 +32,10 @@ static void abort_session(void) {
     k_sem_give(&g_wake);
 }
 
+void rp1c_reset_cache(void) {
+    abort_session();
+}
+
 static bool is_layout_macro(uint32_t keycode, uint8_t mods) {
     /* Ctrl+Shift+1 / Ctrl+Shift+2: our layer macros switch OS layout and must
      * not split a word like CRMЛокализация. */

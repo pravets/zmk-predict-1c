@@ -19,5 +19,6 @@ if(CONFIG_ZMK_PREDICT_1C)
     src/adapter.c
     src/accept.c
     src/behavior_predict_accept.c
+    src/behavior_predict_reset.c
   )
 endif()

@@ -1,0 +1,5 @@
+description: Reset predictive completion model state and current word
+
+compatible: "zmk,behavior-predict-reset"
+
+include: zero_param.yaml
