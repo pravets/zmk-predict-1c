@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / "training"))
 from symbols1c import CHAR_ID, ID_CHAR, SPACE  # noqa: E402
 
 BLOCK = 32
+MAX_WORD = 36  # matches DICT_MAX_WORD in src/words.c
 LETTER_IDS = set(range(CHAR_ID["а"], CHAR_ID["я"] + 1)) | set(range(CHAR_ID["a"], CHAR_ID["z"] + 1))
 WORD_IDS = LETTER_IDS | set(range(CHAR_ID["0"], CHAR_ID["9"] + 1)) | {CHAR_ID["_"]}
 
@@ -139,6 +140,8 @@ def pack(entries: list[dict]) -> bytes:
     for e in entries:
         low = e["low"]
         ids = word_ids(low)
+        if not 1 <= len(ids) <= MAX_WORD:
+            continue
         canonical = e["canonical"]
         variants = [v[0] for v in (e.get("variants") or [[canonical, e["count"]]])]
         flags = e["tier"] & 3
@@ -200,6 +203,7 @@ def main():
                     help="keep only the top N entries by frequency")
     args = ap.parse_args()
     entries = json.loads(args.dict.read_text())[: args.limit]
+    kept = [e for e in entries if 1 <= len(e["low"]) <= MAX_WORD]
     blob = pack(entries)
     model = args.model.read_bytes()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -222,10 +226,10 @@ def main():
         ]
         (args.c_out / "assets_1c.c").write_text("\n".join(src))
         (args.c_out / "symbols_1c.h").write_text(emit_tables())
-    print(json.dumps({"entries": len(entries), "dict_bytes": len(blob),
-                      "model_bytes": len(model)}))
+    print(json.dumps({"entries": len(kept), "skipped_too_long": len(entries) - len(kept),
+                      "dict_bytes": len(blob), "model_bytes": len(model)}))
     # sanity: decode and compare a few entries
-    offs = struct.unpack_from(f"<{(len(entries) + BLOCK - 1) // BLOCK + 1}I", blob, 8)
+    offs = struct.unpack_from(f"<{(len(kept) + BLOCK - 1) // BLOCK + 1}I", blob, 8)
     assert offs[0] == 8 + 4 * len(offs) and offs[-1] == len(blob)
     dec = []
     for b in range(len(offs) - 1):
@@ -241,7 +245,7 @@ def main():
             word = prev[:shared] + tail
             prev = word
             dec.append(word)
-    got = [word_ids(e["low"]) for e in sorted(entries, key=lambda e: word_ids(e["low"]))]
+    got = [word_ids(e["low"]) for e in sorted(kept, key=lambda e: word_ids(e["low"]))]
     assert dec == got, "roundtrip mismatch"
     print("roundtrip ok")
 
